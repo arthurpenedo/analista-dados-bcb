@@ -42,12 +42,12 @@ def _benchmark(args) -> int:
     print(texto)
     if args.saida:
         Path(args.saida).parent.mkdir(parents=True, exist_ok=True)
-        with open(args.saida, "w", encoding="utf-8") as f:
+        with Path(args.saida).open("w", encoding="utf-8") as f:
             f.write(f"# Benchmark ({args.motor}" + (f", {args.modelo}" if args.motor == "ollama" else "") + ")\n\n")
             f.write("```\n" + texto + "\n```\n")
     if args.html:
         Path(args.html).parent.mkdir(parents=True, exist_ok=True)
-        with open(args.html, "w", encoding="utf-8") as f:
+        with Path(args.html).open("w", encoding="utf-8") as f:
             f.write(benchmark.pagina_html(itens, args.motor))
     return 0
 
