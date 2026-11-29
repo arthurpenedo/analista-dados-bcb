@@ -102,7 +102,7 @@ def test_grafico_e_tabela():
     linhas = g.splitlines()
     assert linhas[0].count("█") == 30 and linhas[1].count("█") == 15
     assert grafico(["x"], [(1,), (2,)]) is None
-    assert "(sem linhas)" == tabela(["a"], [])
+    assert tabela(["a"], []) == "(sem linhas)"
 
 
 def test_formatar_mostra_sql_usado(banco):
