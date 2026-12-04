@@ -7,6 +7,8 @@ import sys
 import time
 from pathlib import Path
 
+import duckdb
+
 from . import db, llm
 
 
@@ -72,6 +74,15 @@ def main(argv: list[str] | None = None) -> int:
     com_motor(pb)
     pb.set_defaults(fn=_benchmark)
     args = p.parse_args(argv)
+    if args.cmd == "perguntar" and not " ".join(args.pergunta).strip():
+        print("Escreva a pergunta (ela veio vazia).", file=sys.stderr)
+        return 2
+    if args.cmd == "coletar":
+        banco = Path(args.banco)
+        if banco.is_dir() or any(a.is_file() for a in banco.parents):
+            print(f"--banco precisa ser um arquivo dentro de uma pasta, não {args.banco}.", file=sys.stderr)
+            return 2
+        banco.parent.mkdir(parents=True, exist_ok=True)  # `--banco dados/bcb.duckdb` sem a pasta
     if args.cmd != "coletar" and not Path(args.banco).is_file():
         print(f"Banco não encontrado: {args.banco}. Rode `analista-dados-bcb coletar` antes.", file=sys.stderr)
         return 2
@@ -84,7 +95,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"--{opcao} passa por um arquivo ({destino}); informe um caminho dentro de uma pasta.",
                   file=sys.stderr)
             return 2
-    return args.fn(args)
+    try:
+        return args.fn(args)
+    except (duckdb.CatalogException, duckdb.IOException):  # sem tabelas, ou arquivo que não é DuckDB
+        print(f"O banco {args.banco} não tem as tabelas do BCB (ou não é um DuckDB). Rode `analista-dados-bcb --banco {args.banco} "
+              "coletar` antes.", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

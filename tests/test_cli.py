@@ -81,3 +81,22 @@ def test_benchmark_com_saida_dentro_de_arquivo_devolve_2_sem_rodar(tmp_path, mon
     for opcao in ("--saida", "--html"):
         assert cli.main(["benchmark", opcao, str(arq / "x.md")]) == 2
     assert "passa por um arquivo" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("pergunta", [[""], ["  ", " "]])
+def test_pergunta_vazia_devolve_2(pergunta, capsys):
+    assert cli.main(["perguntar", *pergunta]) == 2
+    assert "veio vazia" in capsys.readouterr().err
+
+
+def test_banco_sem_tabelas_devolve_2_sem_traceback(capsys):
+    assert cli.main(["perguntar", "qual", "a", "selic"]) == 2
+    assert "não tem as tabelas" in capsys.readouterr().err
+
+
+def test_coletar_cria_a_pasta_do_banco_e_recusa_pasta_no_lugar_do_arquivo(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(coleta, "coletar_tudo", lambda con: {"serie_sgs": 1})
+    assert cli.main(["--banco", str(tmp_path / "dados" / "b.duckdb"), "coletar"]) == 0
+    assert (tmp_path / "dados" / "b.duckdb").is_file()
+    assert cli.main(["--banco", str(tmp_path / "dados"), "coletar"]) == 2
+    assert "precisa ser um arquivo" in capsys.readouterr().err
