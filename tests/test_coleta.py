@@ -1,5 +1,7 @@
 from datetime import date
 
+import pytest
+
 from analista_dados_bcb import coleta, db
 
 
@@ -96,3 +98,9 @@ def test_paginar_pagina_cheia_pede_a_proxima_e_para_na_vazia():
     assert len(linhas) == coleta.PAGINA
     assert len(chamadas) == 2
     assert f"$skip={coleta.PAGINA}" in chamadas[1]
+
+
+def test_coleta_semanal_erro_da_api_em_consultadatas_levanta_tipo_erro(tmp_path):
+    con = db.conectar(str(tmp_path / "x.duckdb"))
+    with pytest.raises(TypeError, match="sem lista 'value'"):
+        coleta.coletar_juros_semanal(con, lambda url: {"error": "indisponível"})

@@ -33,15 +33,19 @@ def buscar_json(url: str, tentativas: int = 3):
     raise RuntimeError(f"falha ao buscar {url[:120]}: {ultimo}")
 
 
+def _valores(resposta, url: str) -> list:
+    lote = resposta.get("value") if isinstance(resposta, dict) else None
+    if not isinstance(lote, list):
+        raise TypeError(f"resposta inesperada da API (sem lista 'value'): {url[:120]}")
+    return lote
+
+
 def _paginar(base: str, buscar: Buscar) -> list[dict]:
     linhas, pulo = [], 0
     while True:
         sep = "&" if "?" in base else "?"
         url = f"{base}{sep}$format=json&$top={PAGINA}&$skip={pulo}"
-        resposta = buscar(url)
-        lote = resposta.get("value") if isinstance(resposta, dict) else None
-        if not isinstance(lote, list):
-            raise TypeError(f"resposta inesperada da API (sem lista 'value'): {url[:120]}")
+        lote = _valores(buscar(url), url)
         linhas += lote
         if len(lote) < PAGINA:
             return linhas
@@ -118,9 +122,8 @@ def coletar_juros(con, buscar: Buscar = buscar_json, meses: int = 24) -> int:
 def coletar_juros_semanal(con, buscar: Buscar = buscar_json, semanas: int = 4) -> int:
     """Taxas de 5 dias úteis (cartão, cheque especial, consignado...) das últimas `semanas` semanas."""
     base = f"{OLINDA}taxaJuros/versao/v2/odata/"
-    datas = sorted(
-        {d["inicioPeriodo"] for d in buscar(base + "ConsultaDatas?$format=json")["value"] if d["tipoModalidade"] == "D"}
-    )
+    url_datas = base + "ConsultaDatas?$format=json"
+    datas = sorted({d["inicioPeriodo"] for d in _valores(buscar(url_datas), url_datas) if d["tipoModalidade"] == "D"})
     # os períodos são janelas móveis de 5 dias úteis: pular de 5 em 5 dá semanas sem sobreposição
     escolhidas = datas[::-1][::5][:semanas]
     lotes = []  # busca tudo antes de apagar: falha no meio da coleta não esvazia a tabela
