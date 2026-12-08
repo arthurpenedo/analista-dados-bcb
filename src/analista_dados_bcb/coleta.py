@@ -103,7 +103,6 @@ def coletar_juros(con, buscar: Buscar = buscar_json, meses: int = 24) -> int:
     base = f"{OLINDA}taxaJuros/versao/v2/odata/TaxasJurosMensalPorMes?$filter=" + urllib.parse.quote(
         f"anoMes ge '{inicio}'"
     )
-    con.execute("DELETE FROM juros_mensal")
     linhas = [
         (
             d.get("anoMes"), d.get("Modalidade"), d.get("Posicao"), d.get("InstituicaoFinanceira"),
@@ -111,6 +110,7 @@ def coletar_juros(con, buscar: Buscar = buscar_json, meses: int = 24) -> int:
         )
         for d in _paginar(base, buscar)
     ]
+    con.execute("DELETE FROM juros_mensal")  # só apaga depois de a API responder: falha de rede não esvazia a tabela
     con.executemany("INSERT INTO juros_mensal VALUES (?,?,?,?,?,?,?)", linhas)
     return len(linhas)
 
@@ -123,21 +123,21 @@ def coletar_juros_semanal(con, buscar: Buscar = buscar_json, semanas: int = 4) -
     )
     # os períodos são janelas móveis de 5 dias úteis: pular de 5 em 5 dá semanas sem sobreposição
     escolhidas = datas[::-1][::5][:semanas]
-    con.execute("DELETE FROM juros_semanal")
-    total = 0
+    lotes = []  # busca tudo antes de apagar: falha no meio da coleta não esvazia a tabela
     for inicio in escolhidas:
         url = base + "TaxasJurosDiariaPorInicioPeriodo?$filter=" + urllib.parse.quote(f"InicioPeriodo eq '{inicio}'")
-        linhas = [
+        lotes.append([
             (
                 d.get("InicioPeriodo"), d.get("FimPeriodo"), d.get("Segmento"), d.get("Modalidade"),
                 d.get("Posicao"), d.get("InstituicaoFinanceira"), d.get("TaxaJurosAoMes"),
                 d.get("TaxaJurosAoAno"), d.get("cnpj8"),
             )
             for d in _paginar(url, buscar)
-        ]
+        ])
+    con.execute("DELETE FROM juros_semanal")
+    for linhas in lotes:
         con.executemany("INSERT INTO juros_semanal VALUES (?,?,?,?,?,?,?,?,?)", linhas)
-        total += len(linhas)
-    return total
+    return sum(len(linhas) for linhas in lotes)
 
 
 def coletar_tudo(con, buscar: Buscar = buscar_json) -> dict[str, int]:

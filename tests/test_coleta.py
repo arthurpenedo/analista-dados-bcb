@@ -56,6 +56,26 @@ def test_erro_do_sgs_vira_mensagem_clara(tmp_path):
         coleta.coletar_series(con, lambda url: {"error": "janela maior que 10 anos"})
 
 
+def test_falha_da_api_nao_esvazia_as_tabelas_de_juros(tmp_path):
+    import pytest
+
+    con = db.conectar(str(tmp_path / "x.duckdb"))
+    coleta.coletar_juros(con, falso_buscar)
+    coleta.coletar_juros_semanal(con, falso_buscar, semanas=4)
+
+    def api_caiu(url):
+        if "ConsultaDatas" in url:
+            return falso_buscar(url)
+        raise RuntimeError("api fora do ar")
+
+    with pytest.raises(RuntimeError, match="fora do ar"):
+        coleta.coletar_juros(con, api_caiu)
+    with pytest.raises(RuntimeError, match="fora do ar"):
+        coleta.coletar_juros_semanal(con, api_caiu, semanas=4)
+    assert con.execute("SELECT count(*) FROM juros_mensal").fetchone() == (1,)
+    assert con.execute("SELECT count(*) FROM juros_semanal").fetchone() == (4,)
+
+
 def test_paginar_resposta_sem_value_da_erro_claro():
     import pytest
 
