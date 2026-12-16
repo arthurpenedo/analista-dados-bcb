@@ -9,7 +9,7 @@ from pathlib import Path
 
 import duckdb
 
-from . import db, llm
+from . import __version__, db, llm
 
 
 def _coletar(args) -> int:
@@ -56,6 +56,7 @@ def _benchmark(args) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="analista-dados-bcb", description=__doc__)
+    p.add_argument("--version", action="version", version=f"analista-dados-bcb {__version__}")
     p.add_argument("--banco", default="bcb.duckdb", help="arquivo DuckDB (padrão: bcb.duckdb)")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("coletar", help="baixa SGS e Olinda do BCB para o DuckDB").set_defaults(fn=_coletar)
