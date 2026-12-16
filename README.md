@@ -40,6 +40,8 @@ exige duas coisas além de "gerar SQL": **confiar no SQL gerado** (por isso a tr
   execução** (o resultado do SQL gerado é igual ao da referência, ignorando nomes de coluna e ordem das linhas).
 
 ## Como rodar
+
+Para ver a versão instalada: `analista-dados-bcb --version`.
 ```bash
 pip install -e ".[dev]"
 analista-dados-bcb coletar                       # cria bcb.duckdb (~20 s)
