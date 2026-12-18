@@ -158,3 +158,37 @@ def test_limite_do_top_e_travado_entre_1_e_100():
     assert _limite("top 7 bancos", 5) == 7
     assert _limite("top 99999999999999999999999 bancos", 5) == 100
     assert _limite("juros do cheque", 5) == 5
+
+
+def test_modelo_que_erra_duas_vezes_devolve_o_ultimo_erro(banco):
+    chamadas = []
+
+    def sempre_errado(prompt, modelo):
+        chamadas.append(prompt)
+        return "DROP TABLE reclamacoes"
+
+    r = perguntar(banco, "apague tudo", motor="ollama", chamar=sempre_errado)
+    assert not r.ok and "SQLRecusado" in r.erro
+    assert len(chamadas) == 2  # uma tentativa e uma correção, nunca um laço
+
+
+def test_ano_sem_trimestre_usa_o_ultimo_periodo_daquele_ano():
+    sql = gerar_sql("Quais bancos tiveram mais reclamações em 2026?")
+    assert "ano = 2026" in sql and "SELECT max(periodo)" in sql
+
+
+@pytest.mark.parametrize("pergunta, esperado", [
+    ("selic em 03/2026", (2026, 3)),
+    ("selic em 2026-03", (2026, 3)),
+    ("selic em 2026", (2026, None)),
+    ("selic atual", None),
+])
+def test_data_alvo_aceita_mes_barra_ano_e_iso(pergunta, esperado):
+    from analista_dados_bcb.regras import _data_alvo
+    assert _data_alvo(pergunta) == esperado
+
+
+def test_grafico_recusa_rotulo_sem_numero_e_aceita_tudo_zero():
+    assert grafico(["banco", "indice"], [("A", "x"), ("B", "y")]) is None
+    assert grafico(["banco", "indice"], [("A", True), ("B", False)]) is None  # bool não é número aqui
+    assert grafico(["banco", "indice"], [("A", 0), ("B", 0)]) is not None  # maior = 0 não divide por zero
