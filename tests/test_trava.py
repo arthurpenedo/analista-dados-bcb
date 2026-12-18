@@ -33,6 +33,9 @@ RUINS = [
     "SELECT getenv('PATH')",
     "",
     "   ;  ",
+    "WITH x AS (SELECT 1) DELETE FROM reclamacoes",  # escrita escondida depois de um WITH
+    "SELECT * FROM (VALUES (1)) t",  # "(" depois do FROM que não abre subconsulta
+    "SELECT * FROM range(10)",  # função de tabela disfarçada de nome
 ]
 
 
